@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 电商退款风险分析工具{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2 class="mb-2">
+            <i class="bi bi-speedometer2 text-primary"></i> 风险分析仪表盘
+        </h2>
+        <p class="text-muted">实时监控退款风险，发现异常模式</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <p class="text-white-50 mb-1">总订单数</p>
+                    <h3 class="text-white mb-0">{{ risk_summary.overall_statistics.total_orders }}</h3>
+                </div>
+                <i class="bi bi-receipt text-white-50" style="font-size: 2.5rem;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card success p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <p class="text-white-50 mb-1">正常订单</p>
+                    <h3 class="text-white mb-0">{{ risk_summary.overall_statistics.normal_count }}</h3>
+                </div>
+                <i class="bi bi-check-circle text-white-50" style="font-size: 2.5rem;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card warning p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <p class="text-white-50 mb-1">退款订单</p>
+                    <h3 class="text-white mb-0">{{ risk_summary.overall_statistics.refunded_count }}</h3>
+                </div>
+                <i class="bi bi-arrow-return-left text-white-50" style="font-size: 2.5rem;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card info p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <p class="text-white-50 mb-1">整体退款率</p>
+                    <h3 class="text-white mb-0">{{ risk_summary.overall_statistics.refund_rate }}%</h3>
+                </div>
+                <i class="bi bi-percent text-white-50" style="font-size: 2.5rem;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-cash-stack me-2"></i>金额统计
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">总交易金额</span>
+                        <span class="fw-bold">¥{{ risk_summary.overall_statistics.total_amount }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary progress-bar-animate" 
+                             style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">退款金额</span>
+                        <span class="fw-bold text-danger">¥{{ risk_summary.overall_statistics.refunded_amount }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-danger progress-bar-animate" 
+                             style="width: {{ risk_summary.overall_statistics.refund_amount_rate }}%"></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="text-center p-2 bg-light rounded">
+                            <p class="text-muted small mb-0">平均订单金额</p>
+                            <p class="fw-bold mb-0">¥{{ risk_summary.overall_statistics.avg_order_amount }}</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-2 bg-light rounded">
+                            <p class="text-muted small mb-0">平均退款金额</p>
+                            <p class="fw-bold mb-0">¥{{ risk_summary.overall_statistics.avg_refund_amount }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-exclamation-diamond me-2"></i>风险概览
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="display-4 mb-2">
+                        {% if risk_summary.risk_summary.high_risk_count > 0 %}
+                        <i class="bi bi-exclamation-triangle text-danger"></i>
+                        {% elif risk_summary.risk_summary.medium_risk_count > 0 %}
+                        <i class="bi bi-exclamation-circle text-warning"></i>
+                        {% else %}
+                        <i class="bi bi-check-circle text-success"></i>
+                        {% endif %}
+                    </div>
+                    <h4 class="mb-0">
+                        {% if risk_summary.risk_summary.high_risk_count > 0 %}
+                        存在高风险
+                        {% elif risk_summary.risk_summary.medium_risk_count > 0 %}
+                        存在中等风险
+                        {% else %}
+                        暂无风险
+                        {% endif %}
+                    </h4>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-6 text-center">
+                        <div class="p-3 bg-danger-subtle rounded">
+                            <h3 class="text-danger mb-0">{{ risk_summary.risk_summary.high_risk_count }}</h3>
+                            <small class="text-danger">高风险项</small>
+                        </div>
+                    </div>
+                    <div class="col-6 text-center">
+                        <div class="p-3 bg-warning-subtle rounded">
+                            <h3 class="text-warning mb-0">{{ risk_summary.risk_summary.medium_risk_count }}</h3>
+                            <small class="text-warning">中等风险项</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('main.anomalies') }}" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>查看详细异常
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-list-check me-2"></i>异常类型分布
+            </div>
+            <div class="card-body">
+                {% for key, value in risk_summary.anomaly_types.items() %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted">{{ value.description }}</span>
+                        <span class="badge {% if value.count > 0 %}bg-danger{% else %}bg-secondary{% endif %}">
+                            {{ value.count }}
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar {% if value.count > 0 %}bg-danger{% else %}bg-secondary{% endif %}" 
+                             style="width: {{ (value.count / risk_summary.risk_summary.total_anomalies * 100) if risk_summary.risk_summary.total_anomalies > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle me-2"></i>系统说明</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-lightbulb me-2"></i>当前为示例数据模式</h6>
+                    <p class="mb-0">本系统使用预设的示例数据进行演示。示例数据包含：</p>
+                    <ul class="mb-0 mt-2">
+                        <li><strong>高风险用户</strong>：U011、U012、U013（故意设置了短时间多次退款）</li>
+                        <li><strong>高退款商品</strong>：P011、P012（退款率异常偏高）</li>
+                        <li><strong>重复退款理由</strong>：高风险用户倾向于使用相同的退款理由</li>
+                    </ul>
+                </div>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-clock-history text-primary" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2 mb-1">短时间多次退款</h6>
+                                <p class="small text-muted mb-0">7天内退款≥3次</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-box text-primary" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2 mb-1">商品退款率偏高</h6>
+                                <p class="small text-muted mb-0">退款率≥30%</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-chat-dots text-primary" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2 mb-1">退款理由重复</h6>
+                                <p class="small text-muted mb-0">同一理由占比≥40%</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-cash-coin text-primary" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2 mb-1">金额异常集中</h6>
+                                <p class="small text-muted mb-0">同一区间占比≥50%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}异常检测 - 电商退款风险分析工具{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2 class="mb-2">
+            <i class="bi bi-exclamation-triangle text-primary"></i> 异常检测
+        </h2>
+        <p class="text-muted">自动识别多种退款异常模式，及时发现潜在风险</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-clock-history" style="font-size: 2rem;"></i>
+                <h4 class="mt-2 mb-1">{{ anomalies.short_term_multiple_refunds|length }}</h4>
+                <small>短时间多次退款</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body text-center">
+                <i class="bi bi-box" style="font-size: 2rem;"></i>
+                <h4 class="mt-2 mb-1">{{ anomalies.high_refund_rate_products|length }}</h4>
+                <small>商品退款率偏高</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-chat-dots" style="font-size: 2rem;"></i>
+                <h4 class="mt-2 mb-1">{{ anomalies.duplicate_refund_reasons|length }}</h4>
+                <small>退款理由重复</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card bg-secondary text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-cash-coin" style="font-size: 2rem;"></i>
+                <h4 class="mt-2 mb-1">{{ anomalies.anomalous_amount_concentration|length }}</h4>
+                <small>金额异常集中</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-clock-history me-2"></i>
+                异常类型 1: 同一用户短时间多次退款
+                <span class="badge bg-light text-danger ms-2">{{ anomalies.short_term_multiple_refunds|length }} 项</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger mb-3">
+                    <strong><i class="bi bi-info-circle me-2"></i>检测规则:</strong> 
+                    7天内同一用户退款次数 ≥ 3次。这种模式可能暗示用户存在恶意退款行为或对购买体验极度不满。
+                </div>
+                
+                {% if anomalies.short_term_multiple_refunds %}
+                <div class="accordion" id="shortTermAccordion">
+                    {% for anomaly in anomalies.short_term_multiple_refunds %}
+                    <div class="card anomaly-card mb-2">
+                        <div class="card-header p-3" id="shortTermHeading{{ loop.index }}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="risk-badge risk-high me-2">高风险</span>
+                                    <strong>{{ anomaly.user_name }}</strong> ({{ anomaly.user_id }})
+                                    - {{ anomaly.refund_count }} 次退款 ({{ anomaly.time_window_days }} 天内)
+                                </div>
+                                <button class="btn btn-sm btn-outline-primary" type="button" 
+                                        data-bs-toggle="collapse" 
+                                        data-bs-target="#shortTermCollapse{{ loop.index }}" 
+                                        aria-expanded="true" 
+                                        aria-controls="shortTermCollapse{{ loop.index }}">
+                                    展开详情
+                                </button>
+                            </div>
+                        </div>
+                        <div id="shortTermCollapse{{ loop.index }}" 
+                             class="collapse" 
+                             aria-labelledby="shortTermHeading{{ loop.index }}"
+                             data-bs-parent="#shortTermAccordion">
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <div class="bg-light p-2 rounded">
+                                            <small class="text-muted">时间范围</small>
+                                            <p class="mb-0">
+                                                {{ anomaly.start_time }} 至 {{ anomaly.end_time }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="bg-light p-2 rounded">
+                                            <small class="text-muted">退款次数</small>
+                                            <p class="mb-0 text-danger fw-bold">{{ anomaly.refund_count }} 次</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="bg-light p-2 rounded">
+                                            <small class="text-muted">风险描述</small>
+                                            <p class="mb-0 small">{{ anomaly.description }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <h6 class="mb-2">涉及订单:</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>订单号</th>
+                                                <th>商品</th>
+                                                <th>订单金额</th>
+                                                <th>退款原因</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for order in anomaly.orders %}
+                                            <tr>
+                                                <td><code>{{ order.order_number }}</code></td>
+                                                <td>{{ order.product_name }}</td>
+                                                <td>¥{{ order.order_amount }}</td>
+                                                <td>{{ order.refund_reason }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-success mb-0">
+                    <i class="bi bi-check-circle me-2"></i>
+                    未检测到短时间内多次退款的异常情况。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-box me-2"></i>
+                异常类型 2: 同一商品退款率明显偏高
+                <span class="badge bg-light text-warning ms-2">{{ anomalies.high_refund_rate_products|length }} 项</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning mb-3">
+                    <strong><i class="bi bi-info-circle me-2"></i>检测规则:</strong> 
+                    商品退款率 ≥ 30% 且总订单数 ≥ 5。这种模式可能暗示商品存在质量问题、描述不实或其他系统性问题。
+                </div>
+                
+                {% if anomalies.high_refund_rate_products %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>商品ID</th>
+                                <th>商品名称</th>
+                                <th>总订单数</th>
+                                <th>退款订单数</th>
+                                <th>退款率</th>
+                                <th>阈值</th>
+                                <th>风险等级</th>
+                                <th>风险描述</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for anomaly in anomalies.high_refund_rate_products %}
+                            <tr class="table-warning">
+                                <td><code>{{ anomaly.product_id }}</code></td>
+                                <td><strong>{{ anomaly.product_name }}</strong></td>
+                                <td>{{ anomaly.total_orders }}</td>
+                                <td class="text-danger">{{ anomaly.refunded_orders }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress me-2" style="width: 80px; height: 8px;">
+                                            <div class="progress-bar bg-danger" style="width: {{ anomaly.refund_rate }}%"></div>
+                                        </div>
+                                        <span class="text-danger fw-bold">{{ anomaly.refund_rate }}%</span>
+                                    </div>
+                                </td>
+                                <td>{{ anomaly.threshold }}%</td>
+                                <td>
+                                    <span class="risk-badge risk-high">高风险</span>
+                                </td>
+                                <td class="small">{{ anomaly.description }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-success mb-0">
+                    <i class="bi bi-check-circle me-2"></i>
+                    未检测到退款率明显偏高的商品。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-chat-dots me-2"></i>
+                异常类型 3: 退款理由高度重复
+                <span class="badge bg-light text-info ms-2">{{ anomalies.duplicate_refund_reasons|length }} 项</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-3">
+                    <strong><i class="bi bi-info-circle me-2"></i>检测规则:</strong> 
+                    同一用户或商品的退款理由中，同一理由占比 ≥ 40%。这种模式可能暗示用户使用模板化理由进行恶意退款，或商品存在特定问题导致用户集中反馈。
+                </div>
+                
+                {% if anomalies.duplicate_refund_reasons %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>类型</th>
+                                <th>对象ID</th>
+                                <th>对象名称</th>
+                                <th>总退款数</th>
+                                <th>重复理由</th>
+                                <th>重复次数</th>
+                                <th>重复占比</th>
+                                <th>风险等级</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for anomaly in anomalies.duplicate_refund_reasons %}
+                            <tr class="table-info">
+                                <td>
+                                    {% if anomaly.user_id %}
+                                    <span class="badge bg-info">用户</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">商品</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <code>{{ anomaly.user_id or anomaly.product_id }}</code>
+                                </td>
+                                <td><strong>{{ anomaly.user_name or anomaly.product_name }}</strong></td>
+                                <td>{{ anomaly.total_refunds }}</td>
+                                <td>
+                                    <span class="text-warning">{{ anomaly.duplicate_reason }}</span>
+                                </td>
+                                <td>{{ anomaly.duplicate_count }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress me-2" style="width: 60px; height: 8px;">
+                                            <div class="progress-bar bg-warning" style="width: {{ anomaly.duplicate_ratio }}%"></div>
+                                        </div>
+                                        <span class="text-warning">{{ anomaly.duplicate_ratio }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="risk-badge risk-medium">中等风险</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-success mb-0">
+                    <i class="bi bi-check-circle me-2"></i>
+                    未检测到退款理由高度重复的情况。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <i class="bi bi-cash-coin me-2"></i>
+                异常类型 4: 退款金额异常集中
+                <span class="badge bg-light text-secondary ms-2">{{ anomalies.anomalous_amount_concentration|length }} 项</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary mb-3">
+                    <strong><i class="bi bi-info-circle me-2"></i>检测规则:</strong> 
+                    同一用户或商品的退款金额异常集中在某一区间（占比 ≥ 50%）。这种模式可能暗示用户在特定金额区间进行有计划的退款行为，或存在价格欺诈风险。
+                </div>
+                
+                {% if anomalies.anomalous_amount_concentration %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>类型</th>
+                                <th>对象ID</th>
+                                <th>对象名称</th>
+                                <th>总退款数</th>
+                                <th>集中金额区间</th>
+                                <th>集中次数</th>
+                                <th>集中占比</th>
+                                <th>风险等级</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for anomaly in anomalies.anomalous_amount_concentration %}
+                            <tr class="table-secondary">
+                                <td>
+                                    {% if anomaly.user_id %}
+                                    <span class="badge bg-info">用户</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">商品</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <code>{{ anomaly.user_id or anomaly.product_id }}</code>
+                                </td>
+                                <td><strong>{{ anomaly.user_name or anomaly.product_name }}</strong></td>
+                                <td>{{ anomaly.total_refunds }}</td>
+                                <td>
+                                    <span class="text-info fw-bold">¥{{ anomaly.amount_range }}</span>
+                                </td>
+                                <td>{{ anomaly.concentrated_count }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress me-2" style="width: 60px; height: 8px;">
+                                            <div class="progress-bar bg-info" style="width: {{ anomaly.concentration_ratio }}%"></div>
+                                        </div>
+                                        <span class="text-info">{{ anomaly.concentration_ratio }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="risk-badge risk-medium">中等风险</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-success mb-0">
+                    <i class="bi bi-check-circle me-2"></i>
+                    未检测到退款金额异常集中的情况。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var collapseElements = document.querySelectorAll('.collapse');
+        collapseElements.forEach(function(el) {
+            el.addEventListener('show.bs.collapse', function() {
+                var button = el.previousElementSibling.querySelector('button');
+                if (button) {
+                    button.textContent = '收起详情';
+                }
+            });
+            el.addEventListener('hide.bs.collapse', function() {
+                var button = el.previousElementSibling.querySelector('button');
+                if (button) {
+                    button.textContent = '展开详情';
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

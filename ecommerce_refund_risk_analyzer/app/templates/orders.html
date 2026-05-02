@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}订单列表 - 电商退款风险分析工具{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2 class="mb-2">
+            <i class="bi bi-receipt text-primary"></i> 订单列表
+        </h2>
+        <p class="text-muted">查看所有订单详情，支持筛选和分页</p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">订单状态</label>
+                <select name="status" class="form-select">
+                    <option value="all" {% if current_status == 'all' %}selected{% endif %}>全部</option>
+                    <option value="normal" {% if current_status == 'normal' %}selected{% endif %}>正常订单</option>
+                    <option value="refunded" {% if current_status == 'refunded' %}selected{% endif %}>已退款</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">每页显示</label>
+                <select name="per_page" class="form-select">
+                    <option value="10" {% if pagination.per_page == 10 %}selected{% endif %}>10条</option>
+                    <option value="20" {% if pagination.per_page == 20 %}selected{% endif %}>20条</option>
+                    <option value="50" {% if pagination.per_page == 50 %}selected{% endif %}>50条</option>
+                    <option value="100" {% if pagination.per_page == 100 %}selected{% endif %}>100条</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel me-1"></i>筛选
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>订单详情 (共 {{ pagination.total }} 条)</span>
+        <div class="btn-group">
+            <span class="badge bg-secondary me-2">
+                第 {{ pagination.page }} / {{ pagination.pages }} 页
+            </span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>订单号</th>
+                        <th>用户</th>
+                        <th>商品</th>
+                        <th>下单时间</th>
+                        <th>退款时间</th>
+                        <th>订单金额</th>
+                        <th>支付方式</th>
+                        <th>退款原因</th>
+                        <th>处理结果</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>
+                            <code class="text-primary">{{ order.order_number }}</code>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ order.user_name }}</strong>
+                            </div>
+                            <small class="text-muted">{{ order.user_id }}</small>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ order.product_name }}</strong>
+                            </div>
+                            <small class="text-muted">{{ order.product_id }}</small>
+                        </td>
+                        <td>
+                            <small>{{ order.order_time }}</small>
+                        </td>
+                        <td>
+                            {% if order.refund_time %}
+                            <small class="text-danger">{{ order.refund_time }}</small>
+                            {% else %}
+                            <small class="text-muted">-</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>¥{{ order.order_amount }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ order.payment_method }}</span>
+                        </td>
+                        <td>
+                            {% if order.refund_reason %}
+                            <small class="text-warning">{{ order.refund_reason }}</small>
+                            {% else %}
+                            <small class="text-muted">-</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.merchant_result == '已同意' %}
+                            <span class="badge bg-success">{{ order.merchant_result }}</span>
+                            {% elif order.merchant_result == '已拒绝' %}
+                            <span class="badge bg-danger">{{ order.merchant_result }}</span>
+                            {% elif order.merchant_result == '待处理' %}
+                            <span class="badge bg-warning">{{ order.merchant_result }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ order.merchant_result }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.order_status == '已退款' %}
+                            <span class="risk-badge risk-high">{{ order.order_status }}</span>
+                            {% else %}
+                            <span class="risk-badge risk-low">{{ order.order_status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    {% if pagination.pages > 1 %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div>
+            <span class="text-muted">显示 {{ (pagination.page - 1) * pagination.per_page + 1 }} - 
+                {{ pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total }} 条
+            </span>
+        </div>
+        <nav>
+            <ul class="pagination mb-0">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="?page={{ pagination.prev_num }}&status={{ current_status }}&per_page={{ pagination.per_page }}">
+                        上一页
+                    </a>
+                </li>
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_num }}&status={{ current_status }}&per_page={{ pagination.per_page }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="?page={{ pagination.next_num }}&status={{ current_status }}&per_page={{ pagination.per_page }}">
+                        下一页
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
